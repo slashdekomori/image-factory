@@ -6,13 +6,9 @@ Builds custom **qcow2 VM images** with [Packer](https://developer.hashicorp.com/
 
 | Image | Base | What it adds |
 | --- | --- | --- |
-| `debian-13-wired` | Debian 13 (trixie) generic cloud image | `tmux`, `vim`, `btop`, `curl`, `fastfetch`, `qemu-guest-agent`, custom `/etc/issue`, build-user cleanup |
+| `debian-13-wired` | Debian 13 (trixie) generic cloud image | `tmux`, `vim`, `btop`, `curl`, `fastfetch`, `qemu-guest-agent`, custom `/etc/issue` |
 | `redos-8-cloud` | RedOS 8 Everything DVD (kickstart install) | cloud-init, `qemu-guest-agent`, key-only SSH, minimal packages |
-| `redos-8-wired` | `redos-8-cloud` (pulled from ghcr.io) | `tmux`, `vim-enhanced`, `btop`, `curl`, `fastfetch`, custom `/etc/issue`, build-user cleanup |
-
-All images are cleaned before publishing: package caches removed, `machine-id` and SSH host
-keys reset, cloud-init reset, and the temporary `packer` build user deleted. Login on first
-boot is therefore configured by the cloud-init seed **you** attach, not by the image itself.
+| `redos-8-wired` | `redos-8-cloud` (pulled from ghcr.io) | `tmux`, `vim-enhanced`, `btop`, `curl`, `fastfetch`, custom `/etc/issue` |
 
 Each image also carries `/etc/image-metadata.json` inside the guest, and the published
 artifact comes with a `<name>.qcow2.meta.json` sidecar containing the description, build
@@ -128,6 +124,9 @@ scripts/             host-side build, publish and runner setup scripts
 
 ## Notes
 
+- All images are cleaned before publishing: package caches removed, `machine-id` and SSH host
+  keys reset, cloud-init reset, and the temporary `packer` build user deleted. Login on first
+  boot is therefore configured by the cloud-init seed **you** attach, not by the image itself.
 - `packer_key` / `packer_key.pub` in `redos-8-wired/` are only used to reach the VM during
   the build. The `packer` account they belong to is deleted at the end, so they grant no
   access to the finished image; treat them as disposable anyway.
