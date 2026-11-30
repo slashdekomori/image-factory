@@ -2,14 +2,6 @@
 
 Builds custom **qcow2 VM images** with [Packer](https://developer.hashicorp.com/packer) and QEMU/KVM.
 
-Each image starts from a stock distro (a cloud image or a fresh ISO install), then bakes in a
-small set of quality-of-life packages, a custom `/etc/issue`, and cloud-init support. The
-result is a bootable "golden image" you can start directly with QEMU or import into a
-hypervisor.
-
-Images are built on a self-hosted GitHub Actions runner, kept under `/srv/images` with
-dated releases, and published to GitHub Container Registry (ghcr.io) as OCI artifacts.
-
 ## Images
 
 | Image | Base | What it adds |
@@ -61,49 +53,23 @@ Verify the checksum from the sidecar:
 sha256sum -c <(jq -r '"\(.sha256)  debian-13-wired.qcow2"' debian-13-wired.qcow2.meta.json)
 ```
 
-## Running an image
+## Scripts
 
-The images have no usable login until cloud-init provisions one, so create a seed ISO
-first:
+Everything in `scripts/` is plain bash, and the CI workflow calls exactly the same scripts
+you can run by hand — there is no CI-only path. CI just supplies the `GITHUB_*` environment
+variables for you.
 
-```bash
-cat > user-data <<'EOF'
-#cloud-config
-users:
-  - name: admin
-    shell: /bin/bash
-    sudo: ALL=(ALL) NOPASSWD:ALL
-    ssh_authorized_keys:
-      - ssh-ed25519 AAAA...your-key... you@host
-EOF
+| Script | What it does |
+| --- | --- |
+| `setup-runner.sh [user]` | Intended for selfhosted runner setup. Installs QEMU, libguestfs, Packer, ORAS and the rest, then adds `user` to the `kvm` group. Run once per machine as root. |
+| `validate-build.sh <build-dir>` | Runs the image's `pre-build.sh`, then `packer init`, `validate` and `build`, then injects `/etc/image-metadata.json` and writes the `.meta.json` sidecar. |
+| `publish.sh <image> <qcow2>` | Copies the image into a dated release under `/srv/images/<image>/` with `SHA256SUMS` and `manifest.json`, updates the `latest` symlink, and prunes to the 5 newest releases. |
+| `github-publish.sh <image> [version]` | Pushes the qcow2 and sidecar to `ghcr.io/<owner>/<image>` with ORAS, tagging both `version` and `latest`. |
 
-cat > meta-data <<'EOF'
-instance-id: iid-local01
-local-hostname: myvm
-EOF
+`publish.sh` reads `IMAGE_ROOT` (default `/srv/images`), `GITHUB_RUN_NUMBER` and `GITHUB_SHA`;
+`github-publish.sh` reads `GITHUB_REPOSITORY_OWNER` (plus `GITHUB_REPOSITORY` and `GITHUB_SHA`
+for annotations). CI sets these automatically; locally, export them or rely on the defaults.
 
-genisoimage -output seed.iso -volid cidata -joliet -rock user-data meta-data
-```
-
-Optionally resize the disk before the first boot (cloud-init grows the filesystem to fit):
-
-```bash
-qemu-img resize debian-13-wired.qcow2 +10G
-```
-
-Boot it:
-
-```bash
-qemu-system-x86_64 \
-  -enable-kvm -m 2048 -smp 2 \
-  -drive file=debian-13-wired.qcow2,if=virtio \
-  -drive file=seed.iso,media=cdrom \
-  -nic user,model=virtio-net-pci,hostfwd=tcp::2222-:22 \
-  -nographic
-```
-
-Then connect with `ssh admin@localhost -p 2222` using the key from `user-data` (the images
-ship no default account), or log in on the serial console.
 
 ## Building locally
 
