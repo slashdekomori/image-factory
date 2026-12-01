@@ -58,7 +58,7 @@ build {
     inline = [
       "sudo dnf -y makecache",
       "sudo dnf -y upgrade",
-      "sudo dnf -y install tmux vim-enhanced btop curl fastfetch qemu-guest-agent",
+      "sudo dnf -y install tmux git vim-enhanced btop curl fastfetch qemu-guest-agent",
       "sudo systemctl enable qemu-guest-agent",
     ]
   }

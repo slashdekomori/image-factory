@@ -68,7 +68,7 @@ build {
     inline = [
       "sudo apt-get update",
       "sudo DEBIAN_FRONTEND=noninteractive apt-get -y upgrade",
-      "sudo DEBIAN_FRONTEND=noninteractive apt-get -y install tmux vim btop curl fastfetch qemu-guest-agent",
+      "sudo DEBIAN_FRONTEND=noninteractive apt-get -y install tmux git vim btop curl fastfetch qemu-guest-agent",
     ]
   }
 
