@@ -63,13 +63,19 @@ build {
     ]
   }
 
-  # Key-only ssh
+  # Upload the /etc/ssh/sshd_config.d/00-hardening.conf
+  provisioner "file" {
+    source      = "${path.root}/files/00-hardening.conf"
+    destination = "/tmp/00-hardening.conf"
+  }
   provisioner "shell" {
     inline = [
       "install -d -m 0755 /etc/ssh/sshd_config.d",
-      "printf '%s\\n' 'PasswordAuthentication no' 'ChallengeResponseAuthentication no' 'PermitRootLogin prohibit-password' > /etc/ssh/sshd_config.d/00-key-only.conf",
-      "chmod 0644 /etc/ssh/sshd_config.d/00-key-only.conf",
+      "install -o root -g root -m 0644 /tmp/00-hardening.conf /etc/ssh/sshd_config.d/00-hardening.conf",
+      "rm -f /tmp/00-hardening.conf",
+      # RedOS's stock sshd_config has no Include, unlike Debian's, so keep this guard
       "grep -q '^Include /etc/ssh/sshd_config.d/' /etc/ssh/sshd_config || sed -i '1i Include /etc/ssh/sshd_config.d/*.conf' /etc/ssh/sshd_config",
+      "sshd -t", # validate
     ]
   }
 
