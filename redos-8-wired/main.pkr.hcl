@@ -38,8 +38,23 @@ source "qemu" "redos" {
   ssh_private_key_file = "packer_key"
   ssh_password         = "packer"
   ssh_timeout          = "10m"
-  shutdown_command     = ""
   shutdown_timeout     = "5m"
+
+  # Remove the build user, then power off (same pattern as Debian/redos-8-cloud)
+  shutdown_command = <<-EOT
+    sudo sh -c '
+      rm -f /etc/sudoers.d/90-cloud-init-users /etc/sudoers.d/*packer*
+      rm -f /etc/ssh/sshd_config.d/*cloud-init*.conf
+      userdel -rf packer
+      rm -rf /home/packer
+      rm -f /root/.bash_history
+      journalctl --rotate --vacuum-time=1s
+      find /var/log -type f -exec truncate -s 0 {} +
+      fstrim -av || true
+      sync
+      shutdown -P now
+    '
+  EOT
 
   output_directory = "output"
   vm_name          = "redos-8-wired.qcow2"
@@ -63,6 +78,22 @@ build {
     ]
   }
 
+  # Upload the /etc/ssh/sshd_config.d/00-hardening.conf
+  provisioner "file" {
+    source      = "files/00-hardening.conf"
+    destination = "/tmp/00-hardening.conf"
+  }
+  provisioner "shell" {
+    inline = [
+      "sudo install -d -m 0755 /etc/ssh/sshd_config.d",
+      "sudo install -o root -g root -m 0644 /tmp/00-hardening.conf /etc/ssh/sshd_config.d/00-hardening.conf",
+      "rm -f /tmp/00-hardening.conf",
+      # RedOS's stock sshd_config has no Include, unlike Debian's, so keep this guard
+      "grep -q '^Include /etc/ssh/sshd_config.d/' /etc/ssh/sshd_config || sudo sed -i '1i Include /etc/ssh/sshd_config.d/*.conf' /etc/ssh/sshd_config",
+      "sudo sshd -t", # validate
+    ]
+  }
+
   # Upload the /etc/issue
   provisioner "file" {
     source      = "files/issue"
@@ -76,6 +107,18 @@ build {
     ]
   }
 
+  # Upload the /etc/motd
+  provisioner "file" {
+    source      = "files/motd"
+    destination = "/tmp/motd"
+  }
+  provisioner "shell" {
+    inline = [
+      "sudo install -o root -g root -m 0644 /tmp/motd /etc/motd",
+      "rm -f /tmp/motd",
+    ]
+  }
+
   # Generic cleanup
   provisioner "shell" {
     inline = [
@@ -86,21 +129,6 @@ build {
       "sudo truncate -s 0 /etc/machine-id",
       "sudo rm -f /var/lib/dbus/machine-id",
       "sudo rm -f /etc/ssh/ssh_host_*",
-    ]
-  }
-
-  # Upload the user-removal script
-  provisioner "file" {
-    source      = "scripts/remove-build-users.sh"
-    destination = "/tmp/remove-build-users.sh"
-  }
-  # Install it and start it detached, so it outlives our SSH session
-  provisioner "shell" {
-    expect_disconnect = true
-    inline = [
-      "sudo install -o root -g root -m 0700 /tmp/remove-build-users.sh /root/remove-build-users.sh",
-      "rm -f /tmp/remove-build-users.sh",
-      "sudo systemd-run --no-block --unit=remove-build-users /root/remove-build-users.sh",
     ]
   }
 }
