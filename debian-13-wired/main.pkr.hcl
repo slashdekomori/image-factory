@@ -21,6 +21,9 @@ source "qemu" "system" {
   disk_size        = "10G" # grown at first boot by cloud-init growpart
   format           = "qcow2"
 
+  output_directory = "output"
+  vm_name          = "debian-13-wired.qcow2"
+
   # VM hardware (genericcloud kernel needs virtio)
   accelerator    = "kvm"
   cpus           = 2
@@ -48,11 +51,19 @@ source "qemu" "system" {
   ssh_username     = "packer"
   ssh_password     = "packer"
   ssh_timeout      = "5m"
-  shutdown_command = "sudo shutdown -P now"
   shutdown_timeout = "5m"
-
-  output_directory = "output"
-  vm_name          = "debian-13-wired.qcow2"
+  shutdown_command = <<-EOT
+    sudo sh -c '
+      rm -f /etc/sudoers.d/90-cloud-init-users /etc/sudoers.d/*packer*
+      userdel -rf packer
+      rm -rf /home/packer
+      rm -f /root/.bash_history
+      journalctl --rotate --vacuum-time=1s
+      find /var/log -type f -exec truncate -s 0 {} +
+      sync
+      shutdown -P now
+    '
+  EOT
 }
 
 build {
