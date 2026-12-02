@@ -109,6 +109,18 @@ build {
     ]
   }
 
+  # Upload the /etc/motd
+  provisioner "file" {
+    source      = "${path.root}/files/motd"
+    destination = "/tmp/motd"
+  }
+  provisioner "shell" {
+    inline = [
+      "sudo install -o root -g root -m 0644 /tmp/motd /etc/motd",
+      "rm -f /tmp/motd",
+    ]
+  }
+
   # Generic cleanup
   provisioner "shell" {
     inline = [
