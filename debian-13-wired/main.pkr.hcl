@@ -48,7 +48,7 @@ source "qemu" "system" {
   ssh_username     = "packer"
   ssh_password     = "packer"
   ssh_timeout      = "5m"
-  shutdown_command = ""
+  shutdown_command = "sudo shutdown -P now"
   shutdown_timeout = "5m"
 
   output_directory = "output"
@@ -72,9 +72,22 @@ build {
     ]
   }
 
+  # Upload the /etc/ssh/sshd_config.d/00-hardening.conf
+  provisioner "file" {
+    source      = "${path.root}/files/00-hardening.conf"
+    destination = "/tmp/00-hardening.conf"
+  }
+  provisioner "shell" {
+    inline = [
+      "sudo install -o root -g root -m 0644 /tmp/00-hardening.conf /etc/ssh/sshd_config.d/00-hardening.conf",
+      "rm -f /tmp/00-hardening.conf",
+      "sudo sshd -t", # validate
+    ]
+  }
+
   # Upload the /etc/issue
   provisioner "file" {
-    source      = "files/issue"
+    source      = "${path.root}/files/issue"
     destination = "/tmp/issue"
   }
   provisioner "shell" {
@@ -94,21 +107,6 @@ build {
       "sudo truncate -s 0 /etc/machine-id",
       "sudo rm -f /var/lib/dbus/machine-id",
       "sudo rm -f /etc/ssh/ssh_host_*",
-    ]
-  }
-
-  # Upload the user-removal script
-  provisioner "file" {
-    source      = "scripts/remove-build-users.sh"
-    destination = "/tmp/remove-build-users.sh"
-  }
-  # Install it and start it detached, so it outlives our SSH session
-  provisioner "shell" {
-    expect_disconnect = true
-    inline = [
-      "sudo install -o root -g root -m 0700 /tmp/remove-build-users.sh /root/remove-build-users.sh",
-      "rm -f /tmp/remove-build-users.sh",
-      "sudo systemd-run --no-block --unit=remove-build-users /root/remove-build-users.sh",
     ]
   }
 }
