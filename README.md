@@ -4,11 +4,36 @@ Builds custom **qcow2 VM images** with [Packer](https://developer.hashicorp.com/
 
 ## Images
 
-| Image | Base | What it adds |
-| --- | --- | --- |
-| `debian-13-wired` | Debian 13 (trixie) generic cloud image | `tmux`, `vim`, `btop`, `curl`, `fastfetch`, `qemu-guest-agent`, custom `/etc/issue` |
-| `redos-8-cloud` | RedOS 8 Everything DVD (kickstart install) | cloud-init, `qemu-guest-agent`, key-only SSH, minimal packages |
-| `redos-8-wired` | `redos-8-cloud` (pulled from ghcr.io) | `tmux`, `vim-enhanced`, `btop`, `curl`, `fastfetch`, custom `/etc/issue` |
+### debian-13-wired
+- Takes Debian 13 (trixie) generic cloud image as base
+- No user baked
+- ssh hardening
+	- key-only auth
+	- no root auth
+- Packages
+	- `tmux` `git` `vim` `btop` `curl` `fastfetch` `qemu-guest-agent`
+- /etc/issue, /etc/issue.net, /etc/motd
+
+### redos-8-cloud
+- Takes RED OS 8 (Everything DVD) as base, installed with kickstart
+- No user baked
+- ssh hardening
+	- key-only auth
+	- no root auth
+- Packages
+	- `cloud-init` `cloud-utils-growpart` `qemu-guest-agent`
+- Cloud-init datasources: NoCloud, ConfigDrive
+- Serial console (`ttyS0`) enabled
+
+### redos-8-wired
+- Takes `redos-8-cloud` as base
+- No user baked
+- ssh hardening
+	- key-only auth
+	- no root auth
+- Packages
+	- `tmux` `git` `vim-enhanced` `btop` `curl` `fastfetch` `qemu-guest-agent`
+- /etc/issue, /etc/issue.net, /etc/motd
 
 Each image also carries `/etc/image-metadata.json` inside the guest, and the published
 artifact comes with a `<name>.qcow2.meta.json` sidecar containing the description, build
@@ -107,21 +132,6 @@ lets you build `all`, `debian-13-wired`, `redos-8-cloud`, or `redos-8-wired`. Bu
 at a time; `redos-8-wired` depends on `redos-8-cloud` already being in ghcr.io. Each build
 is validated, published under `/srv/images`, and pushed to ghcr.io.
 
-## Repository layout
-
-```
-debian-13-wired/     Packer template + cloud-init seed for Debian 13
-redos-8-cloud/       Packer template, kickstart (http/ks.cfg), ISO downloader
-redos-8-wired/       Packer template layered on the redos-8-cloud image
-  main.pkr.hcl       build definition
-  DESCRIPTION        text baked into the image metadata
-  pre-build.sh       optional hook run before Packer
-  files/issue        custom /etc/issue
-  cloud-init/        seed attached as a "cidata" CD during build
-  scripts/           in-guest helper scripts
-scripts/             host-side build, publish and runner setup scripts
-```
-
 ## Notes
 
 - All images are cleaned before publishing: package caches removed, `machine-id` and SSH host
@@ -130,8 +140,7 @@ scripts/             host-side build, publish and runner setup scripts
 - `packer_key` / `packer_key.pub` in `redos-8-wired/` are only used to reach the VM during
   the build. The `packer` account they belong to is deleted at the end, so they grant no
   access to the finished image; treat them as disposable anyway.
-- `redos-8-cloud` disables password SSH entirely, so the cloud-init seed must include an
-  `ssh_authorized_keys` entry to log in. The Debian image allows password auth, but has no
-  default account either.
+- All images disable password SSH entirely (key-only), so the cloud-init seed must include
+  an `ssh_authorized_keys` entry to log in.
 - Images are compressed (`qemu-img convert -c`) and use `discard=unmap`, so `fstrim` inside
   the guest actually frees space in the qcow2.
