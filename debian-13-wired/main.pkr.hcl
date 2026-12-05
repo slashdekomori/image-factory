@@ -98,7 +98,7 @@ build {
 
   # Upload the /etc/issue
   provisioner "file" {
-    source      = "${path.root}/files/issue"
+    source      = "${path.root}/../common/issue"
     destination = "/tmp/issue"
   }
   provisioner "shell" {
@@ -111,7 +111,7 @@ build {
 
   # Upload the /etc/motd
   provisioner "file" {
-    source      = "${path.root}/files/motd"
+    source      = "${path.root}/../common/motd"
     destination = "/tmp/motd"
   }
   provisioner "shell" {
