@@ -42,10 +42,10 @@ source "qemu" "system" {
     "<f10>"
   ]
 
-  communicator = "ssh"
-  ssh_username = "packer"
-  ssh_password = "packer-temp-pass"
-  ssh_timeout  = "40m"
+  communicator     = "ssh"
+  ssh_username     = "packer"
+  ssh_password     = "packer-temp-pass"
+  ssh_timeout      = "40m"
   shutdown_command = <<-EOT
     sudo sh -c '
       rm -f /etc/sudoers.d/90-packer /etc/sudoers.d/*packer*
@@ -67,9 +67,10 @@ build {
   # Packages, services, config
   provisioner "shell" {
     inline = [
+      "sudo dnf -y remove '*-firmware' fwupd",
       "sudo dnf -y makecache",
-      "sudo dnf -y upgrade",
-      "sudo dnf install -y cloud-init cloud-utils-growpart qemu-guest-agent",
+      "sudo dnf -y --setopt=install_weak_deps=False upgrade",
+      "sudo dnf install -y --setopt=install_weak_deps=False cloud-init cloud-utils-growpart qemu-guest-agent",
       "sudo systemctl enable qemu-guest-agent cloud-init-local cloud-init cloud-config cloud-final",
       "echo 'datasource_list: [ NoCloud, ConfigDrive ]' | sudo tee /etc/cloud/cloud.cfg.d/99-pve.cfg",
     ]
