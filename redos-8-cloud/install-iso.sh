@@ -16,7 +16,7 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 mkdir -p "$CACHE" iso
 
 fetch() { # fetch <file>: download to .part, rename only when complete
-    curl -k -fL --retry 3 -o "$CACHE/$1.part" "$BASE_URL/$1"
+    curl -k -fL --retry 5 --retry-delay 5 --retry-all-errors --retry-connrefused -o "$CACHE/$1.part" "$BASE_URL/$1"
     mv -f "$CACHE/$1.part" "$CACHE/$1"
 }
 
