@@ -58,6 +58,14 @@ source "qemu" "redos" {
 
   output_directory = "output"
   vm_name          = "redos-8-wired.qcow2"
+
+  # Compression (same as redos-8-cloud). Without discard=unmap the fstrim in
+  # shutdown_command is a no-op, and without disk_compression the output is
+  # written uncompressed.
+  disk_compression   = true
+  disk_discard       = "unmap"
+  disk_detect_zeroes = "unmap"
+  skip_compaction    = false
 }
 
 build {

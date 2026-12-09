@@ -54,6 +54,7 @@ source "qemu" "system" {
       rm -f /root/.bash_history
       journalctl --rotate --vacuum-time=1s
       find /var/log -type f -exec truncate -s 0 {} +
+      fstrim -av || true
       sync
       shutdown -P now
     '

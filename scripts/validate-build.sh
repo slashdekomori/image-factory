@@ -66,6 +66,17 @@ inject_metadata() {
         --selinux-relabel
 }
 
+# virt-customize writes the clusters it touches uncompressed, which partly
+# undoes Packer's compression. Rewrite the image so everything is compressed
+# again (zero clusters are dropped too). Must run before the sha256 is taken.
+recompress() {
+    local artifact=$1
+    local tmp=$artifact.recompress
+
+    qemu-img convert -O qcow2 -c "$artifact" "$tmp"
+    mv -f "$tmp" "$artifact"
+}
+
 # Sidecar = baked metadata + fields that only exist after the image is final.
 write_sidecar() {
     local artifact=$1 metadata_file=$2
@@ -133,6 +144,7 @@ main() {
     }
 
     inject_metadata "$artifact" "$metadata_file"
+    recompress "$artifact"
     write_sidecar "$artifact" "$metadata_file"
 
     echo "built $artifact"
