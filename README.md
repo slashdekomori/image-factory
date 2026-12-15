@@ -12,6 +12,7 @@ Builds custom **qcow2 VM images** with [Packer](https://developer.hashicorp.com/
 	- no root auth
 - Packages
 	- `tmux` `git` `vim` `btop` `curl` `fastfetch` `qemu-guest-agent`
+	- `docker-ce` `docker-ce-cli` `containerd.io` `docker-buildx-plugin` `docker-compose-plugin`
 - /etc/issue, /etc/issue.net, /etc/motd
 
 ### redos-8-cloud
