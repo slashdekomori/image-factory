@@ -52,6 +52,13 @@ source "qemu" "system" {
       userdel -rf packer
       rm -rf /home/packer
       rm -f /root/.bash_history
+      # Reset machine identity and cloud-init state as the very last step
+      cloud-init clean --logs --seed --configs network
+      truncate -s 0 /etc/machine-id
+      rm -f /var/lib/dbus/machine-id
+      rm -f /etc/ssh/ssh_host_*
+      echo localhost > /etc/hostname
+      sed -i s/packer-build/localhost/g /etc/hosts
       journalctl --rotate --vacuum-time=1s
       find /var/log -type f -exec truncate -s 0 {} +
       fstrim -av || true
@@ -92,12 +99,10 @@ build {
     ]
   }
 
-  # Cleanup
+  # Cleanup. Identity, host keys, hostname, and cloud-init state are reset in
+  # shutdown_command so nothing can recreate them afterwards.
   provisioner "shell" {
     inline = [
-      "sudo cloud-init clean --logs",
-      "sudo truncate -s 0 /etc/machine-id",
-      "sudo rm -f /etc/ssh/ssh_host_*",
       "sudo passwd -l root",
       "sudo dnf clean all"
     ]
