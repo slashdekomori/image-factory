@@ -3,14 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       image:
-        description: Image to build
-        type: choice
+        description: Image(s) to build: all or comma/space-separated list
+        type: string
         default: all
-        options:
-          - all
-          - debian-13-wired
-          - redos-8-cloud
-          - redos-8-wired
 
 concurrency:
   group: image-factory
@@ -30,12 +25,37 @@ jobs:
         env:
           INPUT_IMAGE: ${{ inputs.image }}
         run: |
-          if [[ "$INPUT_IMAGE" == "all" ]]; then
-            # Order matters: redos-8-wired pulls redos-8-cloud from ghcr.io
-            echo 'matrix=["debian-13-wired","redos-8-cloud","redos-8-wired"]' >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          images="${INPUT_IMAGE:-all}"
+          images="${images//,/ }"
+          read -r -a requested <<< "$images"
+
+          for r in "${requested[@]}"; do
+            case "$r" in
+              all|debian-13-wired|redos-8-cloud|redos-8-wired) ;;
+              *) echo "Unknown image: $r" >&2; exit 1 ;;
+            esac
+          done
+
+          if [[ " ${requested[*]} " == *" all "* ]]; then
+            selected=(debian-13-wired redos-8-cloud redos-8-wired)
           else
-            echo "matrix=[\"$INPUT_IMAGE\"]" >> "$GITHUB_OUTPUT"
+            # Keep canonical order: redos-8-wired pulls redos-8-cloud from ghcr.io
+            selected=()
+            for img in debian-13-wired redos-8-cloud redos-8-wired; do
+              if [[ " ${requested[*]} " == *" $img "* ]]; then
+                selected+=("$img")
+              fi
+            done
           fi
+
+          if (( ${#selected[@]} == 0 )); then
+            echo "No images selected" >&2
+            exit 1
+          fi
+
+          matrix=$(printf '%s\n' "${selected[@]}" | jq -R . | jq -sc .)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   build:
     needs: prepare

@@ -136,9 +136,10 @@ GITHUB_REPOSITORY_OWNER=slashdekomori \
 ### CI
 
 `.github/workflows/build.yaml` runs on a self-hosted runner via **workflow_dispatch** and
-lets you build `all`, `debian-13-wired`, `redos-8-cloud`, or `redos-8-wired`. Builds run one
-at a time; `redos-8-wired` depends on `redos-8-cloud` already being in ghcr.io. Each image is
-built, validated, published under `/srv/images`, and pushed to ghcr.io.
+lets you build `all`, a single image, or several images separated by commas/spaces
+(e.g. `debian-13-wired, redos-8-wired`). Builds run one at a time; `redos-8-wired` depends
+on `redos-8-cloud` already being in ghcr.io. Each image is built, validated, published under
+`/srv/images`, and pushed to ghcr.io.
 
 ## Notes
 
