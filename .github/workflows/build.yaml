@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       image:
-        description: Image(s) to build: all or comma/space-separated list
+        description: "Image(s) to build: all or comma/space-separated list"
         type: string
         default: all
 
