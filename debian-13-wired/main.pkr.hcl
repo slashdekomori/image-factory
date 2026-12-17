@@ -165,7 +165,7 @@ build {
     ]
   }
 
-  # Bash shell config (cloned from zsh) for new users via /etc/skel
+  # Bash shell config for new users via /etc/skel
   provisioner "file" {
     source      = "${path.root}/../common/bashrc"
     destination = "/tmp/bashrc"

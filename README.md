@@ -14,7 +14,7 @@ Builds custom **qcow2 VM images** with [Packer](https://developer.hashicorp.com/
 	- `tmux` `git` `vim` `neovim` `btop` `curl` `fastfetch` `qemu-guest-agent` `tree`
 	- `eza` `fzf` `starship` `zoxide` `bash-completion` `unzip` `yazi`
 	- `docker-ce` `docker-ce-cli` `containerd.io` `docker-buildx-plugin` `docker-compose-plugin`
-- Bash shell config (cloned from zsh) in `/etc/skel`: eza aliases, fzf, zoxide, starship, yazi, history/completion
+- Bash shell config in `/etc/skel`: eza aliases, fzf, zoxide, starship, yazi, history/completion
 - /etc/issue, /etc/issue.net, /etc/motd
 
 ### redos-8-cloud
@@ -38,7 +38,7 @@ Builds custom **qcow2 VM images** with [Packer](https://developer.hashicorp.com/
 	- `tmux` `git` `vim-enhanced` `neovim` `btop` `curl` `fastfetch` `qemu-guest-agent` `tree`
 	- `eza` `fzf` `starship` `zoxide` `bash-completion` `unzip` `yazi`
 	- `docker-ce` `docker-ce-cli` `containerd` `docker-compose`
-- Bash shell config (cloned from zsh) in `/etc/skel`: eza aliases, fzf, zoxide, starship, yazi, history/completion
+- Bash shell config in `/etc/skel`: eza aliases, fzf, zoxide, starship, yazi, history/completion
 - /etc/issue, /etc/issue.net, /etc/motd
 
 Each image also carries `/etc/image-metadata.json` inside the guest, and the published
