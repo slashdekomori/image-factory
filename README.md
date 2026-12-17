@@ -84,7 +84,8 @@ variables for you.
 | Script | What it does |
 | --- | --- |
 | `setup-runner.sh [user]` | Intended for selfhosted runner setup. Installs QEMU, libguestfs, Packer, ORAS and the rest, then adds `user` to the `kvm` group. Run once per machine as root. |
-| `validate-build.sh <build-dir>` | Runs the image's `pre-build.sh`, then `packer init`, `validate` and `build`, then injects `/etc/image-metadata.json` and writes the `.meta.json` sidecar. |
+| `build.sh <build-dir>` | Runs the image's `pre-build.sh`, then `packer init`, `validate` and `build`, injects `/etc/image-metadata.json`, resets machine identity, recompresses the image, and writes the `.meta.json` sidecar. |
+| `validate.sh <build-dir \| qcow2>` | Checks the finished image before publishing: `/etc/machine-id` empty or missing, no baked SSH host keys, neutral hostname, valid baked metadata, and a sidecar whose sha256 matches the image. |
 | `publish.sh <image> <qcow2>` | Copies the image into a dated release under `/srv/images/<image>/` with `SHA256SUMS` and `manifest.json`, updates the `latest` symlink, and prunes to the 5 newest releases. |
 | `github-publish.sh <image> [version]` | Pushes the qcow2 and sidecar to `ghcr.io/<owner>/<image>` with ORAS, tagging both `version` and `latest`. |
 
@@ -96,17 +97,18 @@ for annotations). CI sets these automatically; locally, export them or rely on t
 ## Building locally
 
 Requirements: Linux with KVM (`/dev/kvm`), `packer`, `qemu-img`, `qemu-system-x86_64`,
-`virt-customize` (libguestfs), `xorriso`/`genisoimage`, `jq`. `scripts/setup-runner.sh`
-installs all of it on Debian 13:
+`virt-customize`/`virt-ls`/`virt-cat` (libguestfs), `xorriso`/`genisoimage`, `jq`.
+`scripts/setup-runner.sh` installs all of it on Debian 13:
 
 ```bash
 sudo ./scripts/setup-runner.sh "$USER"
 ```
 
-Build an image:
+Build and validate an image:
 
 ```bash
-./scripts/validate-build.sh debian-13-wired
+./scripts/build.sh debian-13-wired
+./scripts/validate.sh debian-13-wired
 ```
 
 The artifact appears at `<image>/output/<image>.qcow2` together with its `.meta.json`.
@@ -130,14 +132,19 @@ GITHUB_REPOSITORY_OWNER=slashdekomori \
 
 `.github/workflows/build.yaml` runs on a self-hosted runner via **workflow_dispatch** and
 lets you build `all`, `debian-13-wired`, `redos-8-cloud`, or `redos-8-wired`. Builds run one
-at a time; `redos-8-wired` depends on `redos-8-cloud` already being in ghcr.io. Each build
-is validated, published under `/srv/images`, and pushed to ghcr.io.
+at a time; `redos-8-wired` depends on `redos-8-cloud` already being in ghcr.io. Each image is
+built, validated, published under `/srv/images`, and pushed to ghcr.io.
 
 ## Notes
 
 - All images are cleaned before publishing: package caches removed, `machine-id` and SSH host
-  keys reset, cloud-init reset, and the temporary `packer` build user deleted. Login on first
-  boot is therefore configured by the cloud-init seed **you** attach, not by the image itself.
+  keys reset, hostname neutralized, cloud-init reset, and the temporary `packer` build user
+  deleted. Login on first boot is therefore configured by the cloud-init seed **you** attach,
+  not by the image itself. `build.sh` also re-clears the machine-id after injecting metadata
+  with `virt-customize` (which otherwise bakes a random machine-id into an empty file), and
+  `validate.sh` fails the build if a machine-id or SSH host keys are still present.
+- `debian-13-wired` configures `systemd-networkd` with `ClientIdentifier=mac`, so DHCPv4
+  leases are keyed by NIC MAC rather than the machine-id-derived DUID.
 - `packer_key` / `packer_key.pub` in `redos-8-wired/` are only used to reach the VM during
   the build. The `packer` account they belong to is deleted at the end, so they grant no
   access to the finished image; treat them as disposable anyway.

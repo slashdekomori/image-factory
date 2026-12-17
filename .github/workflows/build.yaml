@@ -53,8 +53,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Validate & Build
-        run: bash ./scripts/validate-build.sh "${{ matrix.image }}"
+      - name: Build
+        run: bash ./scripts/build.sh "${{ matrix.image }}"
+
+      - name: Validate
+        run: bash ./scripts/validate.sh "${{ matrix.image }}"
 
       - name: Publish
         run: bash ./scripts/publish.sh "${{ matrix.image }}" "${{ matrix.image }}/output/${{ matrix.image }}.qcow2"

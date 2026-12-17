@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build a golden qcow2 image with Packer.
 #
-# Usage: validate-build.sh <build-dir>
+# Usage: build.sh <build-dir>
 #
 # <build-dir> is any directory containing a Packer template, relative to the
 # repository root or absolute. The artifact must be:
@@ -17,6 +17,9 @@
 # /etc/image-metadata.json (via libguestfs) and written next to the
 # artifact as <artifact>.meta.json. The description comes from
 # $IMAGE_DESCRIPTION, or else <build-dir>/DESCRIPTION.
+#
+# This script only produces the artifact; scripts/validate.sh checks the
+# finished image before it is published.
 #
 # Requires: packer, jq, qemu-img, virt-customize (libguestfs-tools).
 
@@ -57,13 +60,25 @@ write_base_metadata() {
 }
 
 # Upload the metadata file into the finished qcow2.
+#
+# virt-customize has a nasty side effect: if /etc/machine-id exists and is
+# empty (as it is after the Packer cleanup), its customization pass fills it
+# with a new random ID. That ID then gets baked into the published image and
+# every VM cloned from it shares the same identity, including its DHCP client
+# ID. Keep --truncate /etc/machine-id as the very last operation so it clears
+# whatever virt-customize generated.
+#
+# Also delete the D-Bus machine-id and SSH host keys here as a safety net in
+# case an image template missed them.
 inject_metadata() {
     local artifact=$1 metadata_file=$2
 
     LIBGUESTFS_BACKEND=direct virt-customize -a "$artifact" \
         --upload "$metadata_file:$GUEST_METADATA_PATH" \
         --chmod "0644:$GUEST_METADATA_PATH" \
-        --selinux-relabel
+        --run-command 'rm -f /var/lib/dbus/machine-id /etc/ssh/ssh_host_*' \
+        --selinux-relabel \
+        --truncate /etc/machine-id
 }
 
 # virt-customize writes the clusters it touches uncompressed, which partly
