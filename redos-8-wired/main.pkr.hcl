@@ -88,8 +88,27 @@ build {
     inline = [
       "sudo dnf -y makecache",
       "sudo dnf -y upgrade",
-      "sudo dnf -y install tmux git vim-enhanced btop curl fastfetch qemu-guest-agent",
+      "sudo dnf -y install tmux git vim-enhanced neovim btop curl fastfetch qemu-guest-agent tree eza fzf starship zoxide bash-completion unzip",
       "sudo systemctl enable qemu-guest-agent",
+    ]
+  }
+
+  # Docker (from the RedOS repo) + Compose v2
+  provisioner "shell" {
+    inline = [
+      "sudo dnf -y install docker-ce docker-ce-cli containerd docker-compose",
+      "sudo systemctl enable docker.service containerd.service",
+    ]
+  }
+
+  # Yazi (not packaged in RedOS)
+  provisioner "shell" {
+    inline = [
+      "curl -fsSL -o /tmp/yazi.zip https://github.com/sxyazi/yazi/releases/download/v26.9.1/yazi-x86_64-unknown-linux-musl.zip",
+      "unzip -q /tmp/yazi.zip -d /tmp/yazi",
+      "sudo install -m 0755 /tmp/yazi/yazi-x86_64-unknown-linux-musl/yazi /usr/local/bin/yazi",
+      "sudo install -m 0755 /tmp/yazi/yazi-x86_64-unknown-linux-musl/ya /usr/local/bin/ya",
+      "rm -rf /tmp/yazi.zip /tmp/yazi",
     ]
   }
 
@@ -131,6 +150,29 @@ build {
     inline = [
       "sudo install -o root -g root -m 0644 /tmp/motd /etc/motd",
       "rm -f /tmp/motd",
+    ]
+  }
+
+  # Bash shell config (cloned from zsh) for new users via /etc/skel
+  provisioner "file" {
+    source      = "../common/bashrc"
+    destination = "/tmp/bashrc"
+  }
+  provisioner "file" {
+    source      = "../common/bash_profile"
+    destination = "/tmp/bash_profile"
+  }
+  provisioner "file" {
+    source      = "../common/starship.toml"
+    destination = "/tmp/starship.toml"
+  }
+  provisioner "shell" {
+    inline = [
+      "sudo install -o root -g root -m 0644 /tmp/bashrc /etc/skel/.bashrc",
+      "sudo install -o root -g root -m 0644 /tmp/bash_profile /etc/skel/.bash_profile",
+      "sudo install -d -o root -g root -m 0755 /etc/skel/.config",
+      "sudo install -o root -g root -m 0644 /tmp/starship.toml /etc/skel/.config/starship.toml",
+      "rm -f /tmp/bashrc /tmp/bash_profile /tmp/starship.toml",
     ]
   }
 

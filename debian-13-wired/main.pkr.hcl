@@ -86,7 +86,18 @@ build {
     inline = [
       "sudo apt-get update",
       "sudo DEBIAN_FRONTEND=noninteractive apt-get -y upgrade",
-      "sudo DEBIAN_FRONTEND=noninteractive apt-get -y install tmux git vim btop curl fastfetch qemu-guest-agent",
+      "sudo DEBIAN_FRONTEND=noninteractive apt-get -y install tmux git vim neovim btop curl fastfetch qemu-guest-agent tree eza fzf starship zoxide bash-completion unzip",
+    ]
+  }
+
+  # Yazi (not packaged in Debian)
+  provisioner "shell" {
+    inline = [
+      "curl -fsSL -o /tmp/yazi.zip https://github.com/sxyazi/yazi/releases/download/v26.9.1/yazi-x86_64-unknown-linux-musl.zip",
+      "unzip -q /tmp/yazi.zip -d /tmp/yazi",
+      "sudo install -m 0755 /tmp/yazi/yazi-x86_64-unknown-linux-musl/yazi /usr/local/bin/yazi",
+      "sudo install -m 0755 /tmp/yazi/yazi-x86_64-unknown-linux-musl/ya /usr/local/bin/ya",
+      "rm -rf /tmp/yazi.zip /tmp/yazi",
     ]
   }
 
@@ -151,6 +162,29 @@ build {
     inline = [
       "sudo install -o root -g root -m 0644 /tmp/motd /etc/motd",
       "rm -f /tmp/motd",
+    ]
+  }
+
+  # Bash shell config (cloned from zsh) for new users via /etc/skel
+  provisioner "file" {
+    source      = "${path.root}/../common/bashrc"
+    destination = "/tmp/bashrc"
+  }
+  provisioner "file" {
+    source      = "${path.root}/../common/bash_profile"
+    destination = "/tmp/bash_profile"
+  }
+  provisioner "file" {
+    source      = "${path.root}/../common/starship.toml"
+    destination = "/tmp/starship.toml"
+  }
+  provisioner "shell" {
+    inline = [
+      "sudo install -o root -g root -m 0644 /tmp/bashrc /etc/skel/.bashrc",
+      "sudo install -o root -g root -m 0644 /tmp/bash_profile /etc/skel/.bash_profile",
+      "sudo install -d -o root -g root -m 0755 /etc/skel/.config",
+      "sudo install -o root -g root -m 0644 /tmp/starship.toml /etc/skel/.config/starship.toml",
+      "rm -f /tmp/bashrc /tmp/bash_profile /tmp/starship.toml",
     ]
   }
 
